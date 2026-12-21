@@ -1,0 +1,59 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  LIBRARIAN
+}
+
+model User {
+  id           Int     @id @default(autoincrement())
+  firstName    String  @map("first_name")
+  lastName     String  @map("last_name")
+  group        String
+  email        String? @unique
+  passwordHash String? @map("password_hash")
+  role         Role    @default(STUDENT)
+  loans        Loan[]
+
+  @@map("users")
+}
+
+model Book {
+  id        Int     @id @default(autoincrement())
+  title     String
+  author    String
+  imageUrl  String? @map("image_url")
+  available Int     @default(1)
+  loans     Loan[]
+
+  @@map("books")
+}
+
+model Loan {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  bookId     Int       @map("book_id")
+  borrowedAt DateTime  @default(now()) @map("borrowed_at")
+  dueAt      DateTime  @default(now()) @map("due_at")
+  returnedAt DateTime? @map("returned_at")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@index([userId, returnedAt])
+  @@index([bookId, returnedAt])
+  @@map("loans")
+}
